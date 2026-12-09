@@ -1,0 +1,206 @@
+name: Smart Build and Deploy Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Only one Pages deploy at a time. Do not cancel in-progress runs — GitHub Pages
+# rejects overlapping create-deployment calls with HTTP 400 ("in progress deployment").
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      should-build: ${{ steps.check.outputs.build-needed }}
+      build-reason: ${{ steps.check.outputs.build-reason }}
+      changed-files: ${{ steps.check.outputs.changed-files }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Check if build is needed
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Monitor README.md, contents/, yaal.config.yaml, yaal submodule, and workflow changes
+          README_PATTERN="^README\.md$"
+          CONTENTS_PATTERN="^contents/"
+          CONFIG_PATTERN="^yaal\.config\.yaml$"
+          SUBMODULE_PATTERN="^yaal$"
+          WORKFLOW_PATTERN="^\.github/workflows/"
+
+          # Use GitHub API to find last successful build-and-deploy commit
+          echo "🔍 Querying last successful build-and-deploy commit..."
+
+          # Get last successful build-and-deploy workflow run
+          RESPONSE=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/smart-deploy.yml/runs?status=success&per_page=1&branch=main")
+
+          LAST_BUILD_SHA=$(echo "$RESPONSE" | jq -r '.workflow_runs[0].head_sha // empty')
+
+          if [ -z "$LAST_BUILD_SHA" ] || [ "$LAST_BUILD_SHA" = "null" ]; then
+            echo "🚀 First build - no previous successful build found"
+            echo "build-reason=First build - no previous successful build found" >> "$GITHUB_OUTPUT"
+            echo "changed-files=All files (first build)" >> "$GITHUB_OUTPUT"
+            BUILD_NEEDED=true
+          elif ! git cat-file -e "${LAST_BUILD_SHA}^{commit}" 2>/dev/null; then
+            echo "⚠️  Last successful build commit $LAST_BUILD_SHA is not in history - rebuilding"
+            echo "build-reason=Last build commit not found in history" >> "$GITHUB_OUTPUT"
+            echo "changed-files=All files (unknown base)" >> "$GITHUB_OUTPUT"
+            BUILD_NEEDED=true
+          else
+            echo "📊 Last successful build: $LAST_BUILD_SHA"
+            
+            # Get list of changed files
+            CHANGED_FILES=$(git diff --name-only "$LAST_BUILD_SHA" HEAD)
+            
+            if [ -z "$CHANGED_FILES" ]; then
+              echo "✅ No file changes"
+              echo "build-reason=No file changes" >> "$GITHUB_OUTPUT"
+              echo "changed-files=None" >> "$GITHUB_OUTPUT"
+              BUILD_NEEDED=false
+            else
+              echo "📁 Detected changed files:"
+              echo "$CHANGED_FILES" | while read -r file; do
+                echo "  - $file"
+              done
+              
+              # Check if README.md, contents/, yaal.config.yaml, yaal submodule, or workflows changed
+              README_CHANGED=false
+              CONTENTS_CHANGED=false
+              CONFIG_CHANGED=false
+              SUBMODULE_CHANGED=false
+              WORKFLOW_CHANGED=false
+              while IFS= read -r file; do
+                if echo "$file" | grep -qE "$README_PATTERN"; then
+                  README_CHANGED=true
+                fi
+                if echo "$file" | grep -qE "$CONTENTS_PATTERN"; then
+                  CONTENTS_CHANGED=true
+                fi
+                if echo "$file" | grep -qE "$CONFIG_PATTERN"; then
+                  CONFIG_CHANGED=true
+                fi
+                if echo "$file" | grep -qE "$SUBMODULE_PATTERN"; then
+                  SUBMODULE_CHANGED=true
+                fi
+                if echo "$file" | grep -qE "$WORKFLOW_PATTERN"; then
+                  WORKFLOW_CHANGED=true
+                fi
+              done <<< "$CHANGED_FILES"
+              
+              # Build detailed reason
+              REASON="Changes detected:"
+              [ "$README_CHANGED" = true ] && REASON="$REASON README.md"
+              [ "$CONTENTS_CHANGED" = true ] && REASON="$REASON contents"
+              [ "$CONFIG_CHANGED" = true ] && REASON="$REASON config file"
+              [ "$SUBMODULE_CHANGED" = true ] && REASON="$REASON yaal submodule"
+              [ "$WORKFLOW_CHANGED" = true ] && REASON="$REASON workflows"
+              
+              if [ "$README_CHANGED" = true ] || [ "$CONTENTS_CHANGED" = true ] || [ "$CONFIG_CHANGED" = true ] || [ "$SUBMODULE_CHANGED" = true ] || [ "$WORKFLOW_CHANGED" = true ]; then
+                echo "🔍 $REASON - rebuild needed"
+                echo "build-reason=$REASON" >> "$GITHUB_OUTPUT"
+                echo "changed-files=$(echo "$CHANGED_FILES" | head -20 | sed ':a;N;$!ba;s/\n/, /g')" >> "$GITHUB_OUTPUT"
+                BUILD_NEEDED=true
+              else
+                echo "ℹ️  No relevant changes - no rebuild needed"
+                echo "build-reason=No relevant changes" >> "$GITHUB_OUTPUT"
+                echo "changed-files=$(echo "$CHANGED_FILES" | head -10 | sed ':a;N;$!ba;s/\n/, /g')" >> "$GITHUB_OUTPUT"
+                BUILD_NEEDED=false
+              fi
+            fi
+          fi
+
+          echo "build-needed=$BUILD_NEEDED" >> "$GITHUB_OUTPUT"
+          echo "Final decision: Build needed = $BUILD_NEEDED"
+
+  build-and-deploy:
+    needs: check-changes
+    if: needs.check-changes.outputs.should-build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: '26'
+          cache: true
+          run-install: false
+
+      - name: Install dependencies
+        working-directory: ./yaal
+        run: vp install --frozen-lockfile
+
+      - name: Generate configuration
+        working-directory: ./yaal
+        run: vp node scripts/generate-github-config.js
+
+      - name: Parse README and generate data
+        working-directory: ./yaal
+        run: vp node scripts/parse-readme.js
+
+      - name: Build website
+        working-directory: ./yaal
+        run: vp run build
+
+      - name: Build Summary
+        env:
+          BUILD_REASON: ${{ needs.check-changes.outputs.build-reason }}
+          CHANGED_FILES: ${{ needs.check-changes.outputs.changed-files }}
+        run: |
+          echo "## 📋 Build Details" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Build Reason**: $BUILD_REASON" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Changed Files**: $CHANGED_FILES" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Build Time**: $(date)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Node Version**: $(node --version)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **NPM Version**: $(npm --version)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+
+      # Scope the Pages artifact to this run attempt so a re-run does not
+      # collide with a previous github-pages artifact (actions/deploy-pages#338).
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: ./yaal/out
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+  skip-build:
+    needs: check-changes
+    if: needs.check-changes.outputs.should-build == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip build notification
+        env:
+          BUILD_REASON: ${{ needs.check-changes.outputs.build-reason }}
+          CHANGED_FILES: ${{ needs.check-changes.outputs.changed-files }}
+        run: |
+          echo "## ⏭️ Skip Build" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Skip Reason**: $BUILD_REASON" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Changed Files**: $CHANGED_FILES" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Check Time**: $(date)" >> "$GITHUB_STEP_SUMMARY"
+          echo "✅ Detected changed files do not affect website build, skipping deployment"
