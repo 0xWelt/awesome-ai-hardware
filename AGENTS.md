@@ -48,6 +48,14 @@ This list does not use `tags`. Do not add a tag vocabulary.
 
 Do not hand-bump the `yaal` submodule from a contents change. The pin moves only when this list deliberately adopts a newer yaal commit.
 
+## Other lists
+
+The index of these yaal lists is [yaal](https://github.com/0xWelt/yaal). This list is hardware whose core selling point is AI or an AI agent. Do not add an entry here when it belongs in another list:
+
+- Software-only products belong in [awesome-agent-ecosystem](https://github.com/0xWelt/awesome-agent-ecosystem).
+- Generative image and video models, and products whose core is model-generated images or video, belong in [awesome-aigc](https://github.com/0xWelt/awesome-aigc).
+- Reinforcement learning with LLMs belongs in [awesome-llm-rl](https://github.com/0xWelt/awesome-llm-rl).
+
 ## Toolchain
 
 This project consumes the [yaal](yaal/) submodule (Vite+ powered). Use
