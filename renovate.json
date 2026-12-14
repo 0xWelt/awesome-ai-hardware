@@ -23,7 +23,7 @@
       "automerge": true
     },
     {
-      "description": "Open one PR for major updates at any time. Do not automerge; review, then squash.",
+      "description": "Open one PR for major updates at any time. Do not automerge; squash after steward review.",
       "matchUpdateTypes": ["major"],
       "groupName": "all major dependencies",
       "groupSlug": "all-major",
