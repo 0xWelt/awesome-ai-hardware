@@ -4,26 +4,26 @@
 
 This repository is awesome-ai-hardware (`https://github.com/0xWelt/awesome-ai-hardware`), one English list. The live site is `https://0xwelt.github.io/awesome-ai-hardware/`.
 
-The list is hardware whose core selling point is AI or an AI agent: a device a person buys because of that agent. In-scope form factors are AI phones, AI glasses, AI wearables (pins, pendants, voice recorders, earbuds), and robots (desktop companions and humanoids sold as products).
+The list is hardware whose core selling point is AI or an AI agent: a device a person buys because of that agent. In-scope form factors are AI phones, AI glasses, and AI wearables (pins, pendants, voice recorders, earbuds). Robot whole machines are not listed here; they belong in [awesome-embodied-ai](https://github.com/0xWelt/awesome-embodied-ai), Robot Bodies.
 
 Out of scope:
 
 - Chips, NPUs, accelerators, dev boards, and edge-compute boxes.
 - Software-only products. Those belong in [awesome-agent-ecosystem](https://github.com/0xWelt/awesome-agent-ecosystem).
-- A mainstream phone, pair of glasses, wearable, or robot that only added an assistant feature. The agent has to be why the product exists.
+- A mainstream phone, pair of glasses, or wearable that only added an assistant feature. The agent has to be why the product exists.
+- Robot whole machines, including desktop companion robots and humanoids. They belong in [awesome-embodied-ai](https://github.com/0xWelt/awesome-embodied-ai), Robot Bodies (`contents/robot-bodies/`), so the same robot is not listed in both places.
 
 One product, one file. Do not list the same device twice, and do not add a second file for a companion app, skill, or protocol that only reaches a product already listed.
 
 ## Taxonomy and placement
 
-Four sections, filed directly under `contents/`. Do not add another directory level until a form factor inside a section has its own entries and no longer fits the section description.
+Three sections, filed directly under `contents/`. Do not add another directory level until a form factor inside a section has its own entries and no longer fits the section description.
 
 - `contents/ai-phones/` — phones sold as AI or agent phones.
 - `contents/ai-glasses/` — glasses sold as AI products.
 - `contents/ai-wearables/` — pins, pendants, voice recorders, earbuds, and similar worn devices. File them directly in this folder.
-- `contents/robots/` — desktop companion robots and humanoid robots sold as products. File them directly in this folder. Industrial arms, research platforms, and kits that are not sold as an agent product stay out.
 
-These four section folders are the taxonomy, including a section that has no entries yet. Keep the folder and its `_meta.md`. Do not add a fifth top-level section for a product that fits one of these four. yaal ignores a directory with no entries under it, so an empty section does not appear on the site until it has an entry.
+These three section folders are the taxonomy, including a section that has no entries yet. Keep the folder and its `_meta.md`. Do not add a fourth top-level section for a product that fits one of these three. yaal ignores a directory with no entries under it, so an empty section does not appear on the site until it has an entry.
 
 Every folder has `_meta.md` with YAML `title:` and a short English description in the body. Put the product in the folder that matches how it is sold. If two form factors could apply, use the one the vendor leads with, and do not copy the file.
 
