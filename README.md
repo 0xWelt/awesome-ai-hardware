@@ -12,7 +12,7 @@ Hardware products whose core selling point is AI or an AI agent.
 
 > **Content structure**: entries are organized in the [`contents/`](contents/) directory — one markdown file per entry, grouped by form factor, with `_meta.md` files describing each folder. The live website is generated from these files by `yaal/scripts/parse-readme.js`.
 
-Phones, glasses, wearables, and robots whose core selling point is AI or an AI agent. Chips, NPUs, accelerators, dev boards, edge-compute boxes, and software-only products stay out. Software belongs in [Awesome Agent Ecosystem](https://github.com/0xWelt/awesome-agent-ecosystem).
+Phones, glasses, and wearables whose core selling point is AI or an AI agent. Robot whole machines belong in [Awesome Embodied AI](https://github.com/0xWelt/awesome-embodied-ai), under Robot Bodies. Chips, NPUs, accelerators, dev boards, edge-compute boxes, and software-only products stay out. Software belongs in [Awesome Agent Ecosystem](https://github.com/0xWelt/awesome-agent-ecosystem).
 
 ## Contents
 
@@ -22,7 +22,7 @@ Phones, glasses, wearables, and robots whose core selling point is AI or an AI a
 
 ## Architecture
 
-The list is devices a person buys, grouped by form factor. AI Phones are phones sold around an on-device agent. AI Glasses are glasses sold as the agent interface. AI Wearables are worn devices — pins, pendants, voice recorders, and earbuds — whose core selling point is an AI assistant. Robots are desktop companion robots and humanoid robots sold as products. A mainstream device that only added an assistant feature is not an entry. Each product is one file.
+The list is devices a person buys, grouped by form factor. AI Phones are phones sold around an on-device agent. AI Glasses are glasses sold as the agent interface. AI Wearables are worn devices — pins, pendants, voice recorders, and earbuds — whose core selling point is an AI assistant. Robot whole machines are not part of this list; they belong in Awesome Embodied AI, under Robot Bodies. A mainstream device that only added an assistant feature is not an entry. Each product is one file.
 
 ```mermaid
 flowchart TB
@@ -45,16 +45,9 @@ flowchart TB
         W3["Earbuds"]
     end
 
-    subgraph robots["🤖 Robots"]
-        direction LR
-        R1["Desktop companions"]
-        R2["Humanoids"]
-    end
-
     Person --> phones
     Person --> glasses
     Person --> wearables
-    Person --> robots
 ```
 
 ## Categories
@@ -66,7 +59,6 @@ flowchart TB
 | AI Phones | Phones sold as AI or agent products, where the agent is the core of the device rather than an assistant added to an ordinary phone. | [contents/ai-phones/](contents/ai-phones/) |
 | AI Glasses | Glasses sold as AI products, where the glasses themselves are the agent interface. | [contents/ai-glasses/](contents/ai-glasses/) |
 | AI Wearables | Pins, pendants, voice recorders, earbuds, and similar worn devices whose core selling point is an AI assistant. | [contents/ai-wearables/](contents/ai-wearables/) |
-| Robots | Desktop companion robots and humanoid robots sold as products whose core selling point is an AI agent. | [contents/robots/](contents/robots/) |
 
 <!--lint enable table-pipe-alignment-->
 
@@ -87,7 +79,7 @@ Short description of the product.
 
 Required frontmatter is `name` and `link`. Leave out a `command` field. Use the canonical product URL, without UTM, referral, or affiliate parameters. An optional `image` must be an absolute `https` URL of the product's official preview, not a logo or slogan card. Do not invent one. The description states only verified facts.
 
-Put an agent phone in AI Phones. Put AI glasses in AI Glasses. Put a pin, pendant, voice recorder, earbuds, or similar worn device in AI Wearables. Put a desktop companion robot or a humanoid sold as a product in Robots. The same product must not appear as two files.
+Put an agent phone in AI Phones. Put AI glasses in AI Glasses. Put a pin, pendant, voice recorder, earbuds, or similar worn device in AI Wearables. Robot whole machines go to Awesome Embodied AI, under Robot Bodies, not here. The same product must not appear as two files.
 
 The entry is picked up when the website builds. Prefer adding a separate file over editing an existing one — it keeps PRs small and conflict-free.
 
