@@ -138,7 +138,7 @@ jobs:
           submodules: true
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
+        uses: voidzero-dev/setup-vp@v1.23.2
         with:
           node-version: '26'
           cache: true
